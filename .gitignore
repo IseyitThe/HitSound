@@ -1,0 +1,4 @@
+/.gradle
+/.idea
+build/classes/java/main/me/seyit/hitsound/audio/ExternalHitSoundInstance.class
+/build
