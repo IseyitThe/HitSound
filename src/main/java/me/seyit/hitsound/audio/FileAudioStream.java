@@ -1,6 +1,5 @@
 package me.seyit.hitsound.audio;
 
-import net.minecraft.client.sound.AudioStream;
 import org.lwjgl.BufferUtils;
 
 import javax.sound.sampled.AudioFormat;
@@ -11,7 +10,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
-public final class FileAudioStream implements AudioStream {
+public final class FileAudioStream implements AutoCloseable {
     private final AudioInputStream sourceStream;
     private final AudioInputStream decodedStream;
     private final AudioFormat format;
@@ -83,12 +82,10 @@ public final class FileAudioStream implements AudioStream {
         }
     }
 
-    @Override
     public AudioFormat getFormat() {
         return format;
     }
 
-    @Override
     public ByteBuffer read(int size) throws IOException {
         if (pcmData != null) {
             return readFromMemory(size);
@@ -135,7 +132,6 @@ public final class FileAudioStream implements AudioStream {
         return buffer;
     }
 
-    @Override
     public void close() throws IOException {
         if (decodedStream == null && sourceStream == null) {
             return;

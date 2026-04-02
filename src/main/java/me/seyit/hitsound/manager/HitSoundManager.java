@@ -6,12 +6,12 @@ import me.seyit.hitsound.HitSound;
 import me.seyit.hitsound.audio.ExternalHitSoundInstance;
 import me.seyit.hitsound.config.HitSoundConfig;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,17 +24,17 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 public final class HitSoundManager {
-    private static final Identifier CUSTOM_SOUND_ID = Identifier.of(HitSound.MOD_ID, "external");
+    private static final Identifier CUSTOM_SOUND_ID = Identifier.fromNamespaceAndPath(HitSound.MOD_ID, "external");
     private static final Set<Identifier> ATTACK_SOUND_IDS = Set.of(
-        Identifier.of("minecraft", "entity.player.attack.crit"),
-        Identifier.of("minecraft", "entity.player.attack.knockback"),
-        Identifier.of("minecraft", "entity.player.attack.nodamage"),
-        Identifier.of("minecraft", "entity.player.attack.strong"),
-        Identifier.of("minecraft", "entity.player.attack.sweep"),
-        Identifier.of("minecraft", "entity.player.attack.weak")
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.attack.crit"),
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.attack.knockback"),
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.attack.nodamage"),
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.attack.strong"),
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.attack.sweep"),
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.attack.weak")
     );
     private static final Set<Identifier> HURT_SOUND_IDS = Set.of(
-        Identifier.of("minecraft", "entity.player.hurt")
+        Identifier.fromNamespaceAndPath("minecraft", "entity.player.hurt")
     );
     private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(
         ".mp3",
@@ -133,35 +133,35 @@ public final class HitSoundManager {
             return;
         }
 
-        Util.getOperatingSystem().open(hitSoundDirectory.toFile());
+        Util.getPlatform().openFile(hitSoundDirectory.toFile());
     }
 
     public static boolean hasSelectedSound() {
         return resolveSelectedSoundPath() != null;
     }
 
-    public static void handleOutgoingPlayerHit(PlayerEntity player) {
+    public static void handleOutgoingPlayerHit(Player player) {
         Path selectedSound = resolveSelectedSoundPath();
 
         if (selectedSound == null || !ExternalHitSoundInstance.canPlay(selectedSound)) {
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client.getSoundManager() == null) {
             return;
         }
 
         clearExpiredHits();
-        long expiresAt = Util.getMeasuringTimeMs() + HIT_MARK_DURATION_MS;
+        long expiresAt = Util.getMillis() + HIT_MARK_DURATION_MS;
 
         if (config.overrideSounds()) {
             PENDING_PLAYER_HITS.put(player.getId(), expiresAt);
             attackSoundSuppressUntilMs = Math.max(attackSoundSuppressUntilMs, expiresAt);
         }
 
-        client.getSoundManager().play(new ExternalHitSoundInstance(selectedSound, player.getX(), player.getY(), player.getZ(), config.volume(), config.pitch()));
+        ExternalHitSoundInstance.play(selectedSound, config.volume(), config.pitch());
     }
 
     public static boolean shouldSuppressVanillaSound(SoundInstance sound) {
@@ -169,26 +169,26 @@ public final class HitSoundManager {
             return false;
         }
 
-        Identifier soundId = sound.getId();
+        Identifier soundId = sound.getIdentifier();
 
         if (soundId == null || CUSTOM_SOUND_ID.equals(soundId)) {
             return false;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client.player == null) {
             return false;
         }
 
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         clearExpiredHits();
 
         if (ATTACK_SOUND_IDS.contains(soundId)) {
             return attackSoundSuppressUntilMs >= now && isNear(sound, client.player.getX(), client.player.getY(), client.player.getZ(), 4.0D);
         }
 
-        if (!HURT_SOUND_IDS.contains(soundId) || client.world == null) {
+        if (!HURT_SOUND_IDS.contains(soundId) || client.level == null) {
             return false;
         }
 
@@ -197,9 +197,9 @@ public final class HitSoundManager {
                 continue;
             }
 
-            Entity entity = client.world.getEntityById(entry.getIntKey());
+            Entity entity = client.level.getEntity(entry.getIntKey());
 
-            if (entity instanceof PlayerEntity && isNear(sound, entity.getX(), entity.getY(), entity.getZ(), 4.0D)) {
+            if (entity instanceof Player && isNear(sound, entity.getX(), entity.getY(), entity.getZ(), 4.0D)) {
                 return true;
             }
         }
@@ -216,7 +216,7 @@ public final class HitSoundManager {
     }
 
     private static void clearExpiredHits() {
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         PENDING_PLAYER_HITS.int2LongEntrySet().removeIf(entry -> entry.getLongValue() < now);
     }
 
