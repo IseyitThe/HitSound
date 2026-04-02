@@ -1,28 +1,24 @@
 package me.seyit.hitsound;
 
-import me.seyit.hitsound.util.FileManager;
-import net.fabricmc.api.ModInitializer;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
-import me.seyit.hitsound.config.ConfigHandler;
+import me.seyit.hitsound.manager.HitSoundManager;
+import net.fabricmc.api.ClientModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-public class HitSound implements ModInitializer {
+import java.util.List;
+
+public class HitSound implements ClientModInitializer {
+
     public static final String MOD_ID = "hitsound";
-    public static final Identifier HIT_SOUND_ID = new Identifier(MOD_ID, "default");
-    public static SoundEvent HIT_SOUND_EVENT = SoundEvent.of(HIT_SOUND_ID);
-    public static SoundManager soundManager;
+    public static final String DEFAULT_SELECTED_SOUND_ID = "hitsound.wav";
+    public static final List<String> BUNDLED_SOUND_IDS = List.of(
+        DEFAULT_SELECTED_SOUND_ID,
+        "hitsound2.wav"
+    );
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     @Override
-    public void onInitialize() {
-        Registry.register(Registries.SOUND_EVENT, HIT_SOUND_ID, HIT_SOUND_EVENT);
-        System.out.println("HitSound has been initialized!");
-
-        FileManager.initialize();
-        ConfigHandler.loadConfig();
-
-        soundManager = new SoundManager();
-        soundManager.registerSounds();
+    public void onInitializeClient() {
+        HitSoundManager.initialize();
     }
 }
