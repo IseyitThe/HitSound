@@ -89,7 +89,7 @@ public final class FileAudioStream implements AudioStream {
     }
 
     @Override
-    public ByteBuffer read(int size) throws IOException {
+    public ByteBuffer getBuffer(int size) throws IOException {
         if (pcmData != null) {
             return readFromMemory(size);
         }
