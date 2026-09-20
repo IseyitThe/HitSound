@@ -1,5 +1,6 @@
 package me.seyit.hitsound.manager;
 
+import com.mojang.blaze3d.Blaze3D;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import me.seyit.hitsound.HitSound;
@@ -133,7 +134,7 @@ public final class HitSoundManager {
             return;
         }
 
-        Util.getPlatform().openFile(hitSoundDirectory.toFile());
+        Blaze3D.openPath(hitSoundDirectory);
     }
 
     public static boolean hasSelectedSound() {
